@@ -11,6 +11,7 @@ import { AssetManager } from './assets/AssetManager';
 import { TextureGenerator } from './textures/TextureGenerator';
 import { GraphicsQuality, WeatherCondition } from '../types/game';
 import { DragonBridgeZone } from './zones/DragonBridgeZone';
+import { HanRiverBridgeZone } from './zones/HanRiverBridgeZone';
 import { DragonShowMode } from './landmarks/DragonBridge';
 import { StreetProps } from './props/StreetProps';
 
@@ -123,6 +124,27 @@ export class World {
   public triggerDragonShow(mode: DragonShowMode) {
     const bridgeZone = this.zoneManager.getZone('zone_dragon_bridge') as DragonBridgeZone | undefined;
     bridgeZone?.triggerDragonShow(mode);
+  }
+
+  public toggleHanBridgeSwing(): boolean {
+    const hanBridge = this.zoneManager.getZone('zone_han_river_bridge') as
+      | HanRiverBridgeZone
+      | undefined;
+    return hanBridge ? hanBridge.toggleSwing() : false;
+  }
+
+  public isHanBridgeSwung(): boolean {
+    const hanBridge = this.zoneManager.getZone('zone_han_river_bridge') as
+      | HanRiverBridgeZone
+      | undefined;
+    return hanBridge ? hanBridge.isSwungOpen() : false;
+  }
+
+  public getHanBridgeAngleDeg(): number {
+    const hanBridge = this.zoneManager.getZone('zone_han_river_bridge') as
+      | HanRiverBridgeZone
+      | undefined;
+    return hanBridge ? hanBridge.getSwingAngleDeg() : 0;
   }
 
   public updateNightMode() {

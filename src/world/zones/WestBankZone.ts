@@ -34,16 +34,56 @@ export class WestBankZone implements CityZone {
   }
 
   public init() {
-    // 1. Bạch Đằng 4-lane wet-reflective PBR roadway (X = -78, Z: -192 to +204)
-    this.streetProps.createRoadway(-78, -192, 204, 14.0, [-142, 76, 122], [-155, -112, 0, 76, 135]);
+    // 1. Bạch Đằng 4-lane wet-reflective PBR roadway running continuously UNDER all 3 bridges (`gầm chui`)!
+    this.streetProps.createRoadway(-78, -192, 204, 14.0, [-142, 76, 122], [-166, -144, -112, -12, 12, 76, 124, 146]);
 
-    // 1b. Flush Asphalt Bridge Intersection Aprons (X: -85.4..-70.4) + West connector for Cầu Trần Thị Lý
-    this.streetProps.createBridgeIntersectionApron(0, -85.4, -70.4, 16.6);
-    this.streetProps.createBridgeIntersectionApron(135, -85.4, -70.4, 15.6);
-    this.streetProps.createBridgeIntersectionApron(-155, -85.4, -70.4, 15.6);
-    this.streetProps.createEastWestRoadway(-155, -145, -85.0, 13.8);
+    // 1b. Asphalt Underpass Aprons + Frontage Slip-Roads (`đường gom hai bên mố cầu dẫn`, X = -129.0..-84.5)
+    const slipAsphaltSet = TextureGenerator.clonePBRSet(TextureGenerator.getAsphaltPBRSet(), 2, 10);
+    const slipRoadMat = TextureGenerator.registerMaterial(
+      new THREE.MeshPhysicalMaterial({
+        map: slipAsphaltSet.map,
+        normalMap: slipAsphaltSet.normalMap,
+        roughnessMap: slipAsphaltSet.roughnessMap,
+        roughness: 0.7,
+        metalness: 0.06,
+        clearcoat: 0.35,
+        clearcoatRoughness: 0.24,
+      }),
+      1.05,
+      1.0,
+      true
+    );
+    const bridgeSlipConfigs = [
+      { cz: 0, halfRampW: 8.8 },
+      { cz: 135, halfRampW: 7.6 },
+      { cz: -155, halfRampW: 7.6 },
+    ];
+    for (const cfg of bridgeSlipConfigs) {
+      const apron = new THREE.Mesh(
+        new THREE.BoxGeometry(15.2, 0.04, (cfg.halfRampW + 5.2) * 2),
+        slipRoadMat
+      );
+      apron.position.set(-78.0, 3.005, cfg.cz);
+      apron.receiveShadow = true;
+      this.mesh.add(apron);
 
-    // 2. Wet-Reflective Cut-Slate Granite Sidewalks leaving cross-streets (Z = -155, -112, 0, 76, 135) open
+      for (const side of [-1, 1]) {
+        const slipLane = new THREE.Mesh(new THREE.BoxGeometry(45.5, 0.04, 4.9), slipRoadMat);
+        slipLane.position.set(-106.8, 3.006, cfg.cz + side * (cfg.halfRampW + 2.55));
+        slipLane.receiveShadow = true;
+        this.mesh.add(slipLane);
+      }
+
+      const mergePad = new THREE.Mesh(
+        new THREE.BoxGeometry(8.5, 0.04, (cfg.halfRampW + 5.0) * 2),
+        slipRoadMat
+      );
+      mergePad.position.set(-127.2, 3.006, cfg.cz);
+      mergePad.receiveShadow = true;
+      this.mesh.add(mergePad);
+    }
+
+    // 2. Wet-Reflective Cut-Slate Granite Sidewalks leaving cross-streets & frontage slip-lanes open
     const graniteSet = TextureGenerator.clonePBRSet(TextureGenerator.getGranitePBRSet(), 3, 18);
     const walkMat = TextureGenerator.registerMaterial(
       new THREE.MeshPhysicalMaterial({
@@ -62,7 +102,7 @@ export class WestBankZone implements CityZone {
       true
     );
 
-    // Continuous granite urban plaza under-slab (X: -106.5..-35.2, top Y = 3.004) eliminating all green grass holes!
+    // Continuous granite urban plaza under-slab (X: -128.0..-35.2, top Y = 3.004)
     const underGraniteSet = TextureGenerator.clonePBRSet(TextureGenerator.getGranitePBRSet(), 8, 44);
     const underPaveMat = TextureGenerator.registerMaterial(
       new THREE.MeshStandardMaterial({
@@ -76,18 +116,18 @@ export class WestBankZone implements CityZone {
       0.85,
       true
     );
-    const westUrbanSubSlab = new THREE.Mesh(new THREE.BoxGeometry(71.3, 0.06, 396), underPaveMat);
-    westUrbanSubSlab.position.set(-70.85, 2.974, 6);
+    const westUrbanSubSlab = new THREE.Mesh(new THREE.BoxGeometry(92.8, 0.06, 396), underPaveMat);
+    westUrbanSubSlab.position.set(-81.6, 2.974, 6);
     westUrbanSubSlab.receiveShadow = true;
     this.mesh.add(westUrbanSubSlab);
 
     const westSidewalkBlocks = [
-      { z1: -192, z2: -164 },
-      { z1: -146, z2: -120 },
-      { z1: -104, z2: -9 },
-      { z1: 9, z2: 69 },
-      { z1: 83, z2: 126 }, // Chợ Hàn East Frontage Sidewalk
-      { z1: 144, z2: 204 },
+      { z1: -192, z2: -168.5 },
+      { z1: -141.5, z2: -120 },
+      { z1: -104, z2: -14.2 },
+      { z1: 14.2, z2: 69 },
+      { z1: 83, z2: 121.5 }, // Chợ Hàn East Frontage Sidewalk
+      { z1: 148.5, z2: 204 },
     ];
     for (const blk of westSidewalkBlocks) {
       const len = blk.z2 - blk.z1;
@@ -98,21 +138,11 @@ export class WestBankZone implements CityZone {
       this.mesh.add(sw);
     }
 
-    // Riverside connector strip between roadway and Bạch Đằng park (leaving Z=-155, Z=0, Z=135 bridges clear)
-    const riverWalkBlocks = [
-      { z1: -192, z2: -163.5 },
-      { z1: -146.5, z2: -8.8 },
-      { z1: 8.8, z2: 126.5 },
-      { z1: 143.5, z2: 204 },
-    ];
-    for (const rwb of riverWalkBlocks) {
-      const len = rwb.z2 - rwb.z1;
-      const midZ = (rwb.z1 + rwb.z2) / 2;
-      const cw = new THREE.Mesh(new THREE.BoxGeometry(36, 0.14, len), walkMat);
-      cw.position.set(-53, 3.05, midZ);
-      cw.receiveShadow = true;
-      this.mesh.add(cw);
-    }
+    // Continuous West Riverside Connector Plaza running smoothly UNDERNEATH all 3 elevated bridges!
+    const westRiverPlaza = new THREE.Mesh(new THREE.BoxGeometry(36, 0.14, 396), walkMat);
+    westRiverPlaza.position.set(-53, 3.05, 6);
+    westRiverPlaza.receiveShadow = true;
+    this.mesh.add(westRiverPlaza);
 
     // 2b. Bougainvillea Flower Planters, Tropical Street Trees & LED Bollards along Bạch Đằng
     this.createBougainvilleaPlanters();
@@ -144,9 +174,9 @@ export class WestBankZone implements CityZone {
     this.streetProps.createStreetNameSign(-85.8, 3.16, -15, 'ĐƯỜNG BẠCH ĐẰNG', Math.PI / 2);
     this.streetProps.createStreetNameSign(-85.8, 3.16, -147, 'CẦU TRẦN THỊ LÝ', Math.PI / 2);
 
-    // 5. Traffic Lights at Bridge Intersection
-    this.streetProps.createTrafficLight(-85.8, 3.16, 12, 0);
-    this.streetProps.createTrafficLight(-85.8, 3.16, -12, Math.PI);
+    // 5. Traffic Lights at Frontage Slip-Road Crossings (clear of overhead bridge girder!)
+    this.streetProps.createTrafficLight(-85.8, 3.16, 15.5, 0);
+    this.streetProps.createTrafficLight(-85.8, 3.16, -15.5, Math.PI);
 
     // 6. Danabus Public Transit Shelter
     this.streetProps.createBusShelter(-87, 3.16, -46, Math.PI / 2);

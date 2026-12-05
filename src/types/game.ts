@@ -56,6 +56,8 @@ export interface PlayerStats {
   currentLandmark: string;
   nearCheckinName?: string | null;
   isCheckinCameraActive?: boolean;
+  hanBridgeSwung?: boolean;
+  hanBridgeAngleDeg?: number;
 }
 
 export interface CheckinViewpoint {

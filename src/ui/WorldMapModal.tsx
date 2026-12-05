@@ -19,6 +19,7 @@ interface WorldMapModalProps {
   isRiding: boolean;
   landmarks: LandmarkLocation[];
   onFastTravel: (x: number, z: number, label: string) => void;
+  hanBridgeAngleDeg?: number;
 }
 
 type CategoryFilter = 'all' | 'bridge' | 'market' | 'beach' | 'park';
@@ -34,6 +35,7 @@ export const WorldMapModal: React.FC<WorldMapModalProps> = ({
   isRiding,
   landmarks,
   onFastTravel,
+  hanBridgeAngleDeg = 0,
 }) => {
   const [selectedId, setSelectedId] = useState<string>(landmarks[0]?.id ?? 'dragon_bridge');
   const [filter, setFilter] = useState<CategoryFilter>('all');
@@ -77,12 +79,15 @@ export const WorldMapModal: React.FC<WorldMapModalProps> = ({
     const sy = ((e.clientY - rect.top) / rect.height) * svgH;
     const { wx, wz } = fromSvgCoords(sx, sy);
 
-    // Allow teleporting onto all 3 bridges (Z=135, Z=0, Z=-155) and Love Lock Pier (Z=38)
+    // Allow teleporting onto all 3 bridges (Z=135 when closed, Z=0, Z=-155) and Love Lock Pier (Z=38)
+    const hanSwungOpen = hanBridgeAngleDeg > 8;
+    const onHanBridgeFixedOrClosed =
+      Math.abs(wz - 135) <= 8 && (!hanSwungOpen || Math.abs(wx) >= 40);
     const inRiver =
       wx > -34 &&
       wx < 34 &&
       Math.abs(wz) > 8 &&
-      Math.abs(wz - 135) > 8 &&
+      !onHanBridgeFixedOrClosed &&
       Math.abs(wz + 155) > 8 &&
       !(wx >= 14 && wx <= 35 && wz >= 35 && wz <= 41);
 
@@ -224,17 +229,17 @@ export const WorldMapModal: React.FC<WorldMapModalProps> = ({
                   </g>
                 ))}
 
-                {/* Major East-West Cross Streets & Boulevards */}
+                {/* Major East-West Cross Streets & Boulevards (connecting into ±124m bridge ramps) */}
                 {[
-                  { z: 135, x1: -205, x2: -78, w: 12, label: 'Đ. Hùng Vương' },
+                  { z: 135, x1: -205, x2: -124, w: 12, label: 'Đ. Hùng Vương' },
                   { z: 76, x1: -205, x2: -78, w: 10, label: 'Đ. Trần Quốc Toản' },
-                  { z: 0, x1: -205, x2: -78, w: 14, label: 'Đ. Nguyễn Văn Linh' },
+                  { z: 0, x1: -205, x2: -124, w: 14, label: 'Đ. Nguyễn Văn Linh' },
                   { z: -112, x1: -205, x2: -78, w: 10, label: 'Đ. Nguyễn Thái Học' },
-                  { z: -155, x1: -205, x2: -78, w: 12, label: 'Đ. Duy Tân' },
-                  { z: 135, x1: 78, x2: 262, w: 14, label: 'Đ. Phạm Văn Đồng' },
-                  { z: 0, x1: 78, x2: 262, w: 16, label: 'ĐL. Võ Văn Kiệt' },
+                  { z: -155, x1: -205, x2: -124, w: 12, label: 'Đ. Duy Tân' },
+                  { z: 135, x1: 124, x2: 262, w: 14, label: 'Đ. Phạm Văn Đồng' },
+                  { z: 0, x1: 124, x2: 262, w: 16, label: 'ĐL. Võ Văn Kiệt' },
                   { z: -112, x1: 78, x2: 262, w: 11, label: 'Đ. Nguyễn Văn Thoại' },
-                  { z: -155, x1: 78, x2: 262, w: 12, label: 'Đ. Nguyễn Văn Thoại (Nam)' },
+                  { z: -155, x1: 124, x2: 262, w: 12, label: 'Đ. Nguyễn Văn Thoại (Nam)' },
                 ].map((ew, idx) => (
                   <g key={idx}>
                     <line
@@ -280,39 +285,61 @@ export const WorldMapModal: React.FC<WorldMapModalProps> = ({
                   CHỢ HÀN
                 </text>
 
-                {/* Cầu Quay Sông Hàn (Z = 135, X: -80 -> +80) */}
+                {/* Cầu Quay Sông Hàn (Z = 135, Overpass X: -124..-39 & +39..+124 + Live 90° Swing Span) */}
                 <line
-                  x1={toSvgX(-80)}
+                  x1={toSvgX(-124)}
                   y1={toSvgY(135)}
-                  x2={toSvgX(80)}
+                  x2={toSvgX(-39)}
                   y2={toSvgY(135)}
                   stroke="#38bdf8"
-                  strokeWidth={12}
+                  strokeWidth={11}
                 />
-                <circle
-                  cx={toSvgX(0)}
-                  cy={toSvgY(135)}
-                  r={8}
-                  fill="#0f172a"
-                  stroke="#38bdf8"
-                  strokeWidth={2.5}
-                />
-
-                {/* Cầu Rồng (Z = 0, X: -80 -> +80) */}
                 <line
-                  x1={toSvgX(-80)}
+                  x1={toSvgX(39)}
+                  y1={toSvgY(135)}
+                  x2={toSvgX(124)}
+                  y2={toSvgY(135)}
+                  stroke="#38bdf8"
+                  strokeWidth={11}
+                />
+                {/* Twin Hourglass Guide Piers in River */}
+                <circle cx={toSvgX(0)} cy={toSvgY(170.8)} r={3.2} fill="#e2e8f0" />
+                <circle cx={toSvgX(0)} cy={toSvgY(99.2)} r={3.2} fill="#e2e8f0" />
+                <g transform={`translate(${toSvgX(0)}, ${toSvgY(135)}) rotate(${-hanBridgeAngleDeg})`}>
+                  <line
+                    x1={-(toSvgX(38.4) - toSvgX(0))}
+                    y1={0}
+                    x2={toSvgX(38.4) - toSvgX(0)}
+                    y2={0}
+                    stroke="#22d3ee"
+                    strokeWidth={11}
+                  />
+                  <circle r={7.5} fill="#0f172a" stroke="#38bdf8" strokeWidth={2.5} />
+                </g>
+
+                {/* Cầu Rồng (Z = 0, Grade-Separated Overpass X: -124 -> +124) */}
+                <line
+                  x1={toSvgX(-124)}
                   y1={toSvgY(0)}
-                  x2={toSvgX(80)}
+                  x2={toSvgX(124)}
                   y2={toSvgY(0)}
                   stroke="#f59e0b"
                   strokeWidth={14}
                 />
-
-                {/* Cầu Trần Thị Lý (Z = -155, X: -80 -> +80) */}
                 <line
-                  x1={toSvgX(-80)}
+                  x1={toSvgX(-88)}
+                  y1={toSvgY(0)}
+                  x2={toSvgX(88)}
+                  y2={toSvgY(0)}
+                  stroke="#b91c1c"
+                  strokeWidth={3.2}
+                />
+
+                {/* Cầu Trần Thị Lý (Z = -155, Grade-Separated Overpass X: -124 -> +124) */}
+                <line
+                  x1={toSvgX(-124)}
                   y1={toSvgY(-155)}
-                  x2={toSvgX(80)}
+                  x2={toSvgX(124)}
                   y2={toSvgY(-155)}
                   stroke="#c084fc"
                   strokeWidth={12}
@@ -323,6 +350,27 @@ export const WorldMapModal: React.FC<WorldMapModalProps> = ({
                   stroke="#f3e8ff"
                   strokeWidth={1.2}
                 />
+
+                {/* 12 Blue-Core Helical Spiral Staircases (Thang Xoắn Đi Bộ at X = ±58m) */}
+                {[
+                  { z: 135, off: 10.6 },
+                  { z: 0, off: 12.0 },
+                  { z: -155, off: 10.6 },
+                ].map((br) =>
+                  [-58, 58].flatMap((sx) =>
+                    [-br.off, br.off].map((dz) => (
+                      <circle
+                        key={`stair_${br.z}_${sx}_${dz}`}
+                        cx={toSvgX(sx)}
+                        cy={toSvgY(br.z + dz)}
+                        r={3.2}
+                        fill="#0284c7"
+                        stroke="#bae6fd"
+                        strokeWidth={1.1}
+                      />
+                    ))
+                  )
+                )}
 
                 {/* Cầu Tình Yêu Pier (East Bank Z = 38) */}
                 <line

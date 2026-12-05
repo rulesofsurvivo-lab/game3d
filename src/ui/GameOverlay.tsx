@@ -30,6 +30,7 @@ import {
   Bike,
   Map,
   Camera,
+  RotateCw,
 } from 'lucide-react';
 import { MiniMap } from './MiniMap';
 import {
@@ -66,6 +67,7 @@ interface GameOverlayProps {
   onTogglePointerLock?: () => void;
   isPointerLocked?: boolean;
   onTriggerDragonShow?: (mode: 'fire' | 'water') => void;
+  onToggleHanBridge?: () => void;
   onToggleCheckin?: () => void;
 }
 
@@ -95,6 +97,7 @@ export const GameOverlay: React.FC<GameOverlayProps> = ({
   onTogglePointerLock,
   isPointerLocked = false,
   onTriggerDragonShow,
+  onToggleHanBridge,
   onToggleCheckin,
 }) => {
   const [isDockCollapsed, setIsDockCollapsed] = useState(false);
@@ -433,7 +436,7 @@ export const GameOverlay: React.FC<GameOverlayProps> = ({
 
               {/* Row 2: Dragon Bridge Fire/Water Show + 4-Tier PBR Graphics + Character/Asset Modals */}
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-800/80">
-                {/* Cầu Rồng Fire & Water Show Trigger Controls */}
+                {/* Cầu Rồng Fire/Water Show & Cầu Sông Hàn 90° Swing Trigger Controls */}
                 <div className="flex items-center gap-1.5 shrink-0">
                   {onTriggerDragonShow && (
                     <>
@@ -454,6 +457,25 @@ export const GameOverlay: React.FC<GameOverlayProps> = ({
                         <span>Phun Nước</span>
                       </button>
                     </>
+                  )}
+
+                  {onToggleHanBridge && (
+                    <button
+                      onClick={onToggleHanBridge}
+                      className={`px-2.5 py-1 rounded-lg border font-medium transition-colors flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer tabular-nums ${
+                        stats.hanBridgeSwung || (stats.hanBridgeAngleDeg ?? 0) > 1
+                          ? 'bg-cyan-500 border-cyan-400 text-slate-950 font-semibold hover:bg-cyan-400'
+                          : 'bg-cyan-500/15 hover:bg-cyan-400 border-cyan-500/40 text-cyan-300 hover:text-slate-950'
+                      }`}
+                      title="Quay nhịp giữa Cầu Sông Hàn 90° dọc dòng sông cho tàu qua (Phím G)"
+                    >
+                      <RotateCw className="w-3.5 h-3.5" />
+                      <span>
+                        {stats.hanBridgeSwung || (stats.hanBridgeAngleDeg ?? 0) > 1
+                          ? `Đóng Cầu · ${Math.round(stats.hanBridgeAngleDeg ?? 0)}° [G]`
+                          : 'Quay Cầu 90° [G]'}
+                      </span>
+                    </button>
                   )}
                 </div>
 
@@ -532,6 +554,10 @@ export const GameOverlay: React.FC<GameOverlayProps> = ({
               <div className="flex items-center justify-between p-2.5 rounded-lg bg-slate-800/80">
                 <span className="font-mono text-amber-400 font-semibold">Phím C</span>
                 <span className="text-slate-300">Góc máy Check-in điện ảnh tại địa danh</span>
+              </div>
+              <div className="flex items-center justify-between p-2.5 rounded-lg bg-slate-800/80">
+                <span className="font-mono text-cyan-400 font-semibold">Phím G</span>
+                <span className="text-slate-300">Quay nhịp giữa Cầu Sông Hàn 90°</span>
               </div>
               <div className="flex items-center justify-between p-2.5 rounded-lg bg-slate-800/80">
                 <span className="font-mono text-amber-400 font-semibold">Phím M</span>

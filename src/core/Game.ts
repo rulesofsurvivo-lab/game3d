@@ -135,11 +135,11 @@ export class Game {
     {
       id: 'terrace_viewpoint',
       name: 'Vọng Cảnh Đài Bờ Tây',
-      subtitle: 'Điểm check-in ngắm toàn cảnh Cầu Rồng',
+      subtitle: 'Điểm check-in ngắm toàn cảnh Cầu Rồng & Thang Xoắn',
       description:
-        'Quảng trường ven sông lý tưởng để chiêm ngưỡng trọn vẹn nhịp vòm vàng rực của Cầu Rồng và dòng sông Hàn thơ mộng.',
+        'Quảng trường ven sông lý tưởng để chiêm ngưỡng trọn vẹn nhịp vòm 5 ống vàng, bụng rồng luồn gầm cầu và thang xoắn đi bộ.',
       x: -43,
-      z: -12,
+      z: -19.5,
       radius: 14,
       category: 'park',
     },
@@ -193,13 +193,13 @@ export class Game {
     },
     {
       id: 'checkin_dragon_head',
-      name: 'Đài Ngắm Đầu Rồng Vàng Thời Lý',
-      subtitle: 'Cận cảnh đầu Rồng Vàng 12 chi tiết vươn cao bên bờ Đông',
-      x: 68.5,
-      z: -12.5,
-      camPos: [84.5, 6.6, -21.0],
-      lookAt: [62.5, 13.4, 0.0],
-      fov: 45,
+      name: 'Đài Ngắm Đầu Rồng CNC & Thang Xoắn',
+      subtitle: 'Cận cảnh đầu Rồng thép CNC, bụng rồng luồn gầm và tháp thang xoắn gạch xanh',
+      x: 58.0,
+      z: -15.5,
+      camPos: [76.0, 7.2, -23.0],
+      lookAt: [55.0, 14.2, 0.0],
+      fov: 46,
       triggersDragonFire: true,
     },
     {
@@ -215,11 +215,21 @@ export class Game {
     {
       id: 'checkin_west_terrace',
       name: 'Vọng Cảnh Đài Bạch Đằng · Bờ Tây',
-      subtitle: 'Toàn cảnh nhịp vòm rồng uốn lượn dài 666m nhìn từ bờ Tây',
+      subtitle: 'Toàn cảnh nhịp vòm 5 ống vàng uốn lượn dài 666m nhìn từ bờ Tây',
       x: -43.5,
-      z: -13.5,
-      camPos: [-62.0, 6.8, -24.5],
+      z: -19.5,
+      camPos: [-61.0, 6.8, -28.0],
       lookAt: [12.0, 11.2, 0.0],
+      fov: 48,
+    },
+    {
+      id: 'checkin_han_swing',
+      name: 'Đài Ngắm Cầu Quay Sông Hàn 90°',
+      subtitle: 'Chiêm ngưỡng nhịp dây văng xoay 90° trên trụ mâm xoay và cặp trụ đồng hồ cát',
+      x: 46.0,
+      z: 118.0,
+      camPos: [58.0, 13.5, 102.0],
+      lookAt: [0.0, 11.5, 135.0],
       fov: 48,
     },
     {
@@ -261,6 +271,8 @@ export class Game {
     currentLandmark: 'Ven Bờ Đông Sông Hàn · Trần Hưng Đạo',
     nearCheckinName: 'Quảng Trường Cá Chép Hóa Rồng',
     isCheckinCameraActive: false,
+    hanBridgeSwung: false,
+    hanBridgeAngleDeg: 0,
   };
 
   private visitedLandmarks: Set<string> = new Set();
@@ -426,6 +438,12 @@ export class Game {
     this.audioEngine.playDragonShowSound(mode);
   }
 
+  public toggleHanBridgeSwing(): boolean {
+    const swung = this.world.toggleHanBridgeSwing();
+    this.audioEngine.playClick();
+    return swung;
+  }
+
   private buildCheckinFloorMedallions() {
     const outerMat = new THREE.MeshStandardMaterial({
       color: 0xf59e0b,
@@ -454,7 +472,7 @@ export class Game {
     crossBarGeo.rotateX(-Math.PI / 2);
 
     for (const vp of this.checkinViewpoints) {
-      const groundY = this.world.collisionSystem.getGroundHeight(vp.x, vp.z) + 0.025;
+      const groundY = this.world.collisionSystem.getGroundHeight(vp.x, vp.z, 3.0) + 0.025;
       const medallion = new THREE.Group();
       medallion.position.set(vp.x, groundY, vp.z);
 
@@ -568,6 +586,9 @@ export class Game {
       if (this.inputManager.consumeCheckinToggle()) {
         this.toggleCheckinView();
       }
+      if (this.inputManager.consumeHanBridgeSwingToggle()) {
+        this.toggleHanBridgeSwing();
+      }
     }
 
     const pPos = this.player.getPosition();
@@ -589,7 +610,7 @@ export class Game {
 
       this.controller.update(input, this.thirdPersonCamera.yaw, dt);
 
-      const groundHeight = this.world.collisionSystem.getGroundHeight(pPos.x, pPos.z);
+      const groundHeight = this.world.collisionSystem.getGroundHeight(pPos.x, pPos.z, pPos.y);
       this.thirdPersonCamera.update(
         pPos,
         groundHeight,
@@ -612,22 +633,30 @@ export class Game {
     }
   }
 
-  private getDistrictLabel(x: number, z: number): string {
+  private getDistrictLabel(x: number, y: number, z: number): string {
     if (x >= 262) return 'Bãi Biển Mỹ Khê · Sơn Trà';
     if (x >= 195) return 'Khu Phố Biển Võ Nguyên Giáp';
-    if (x >= 102) return 'Khu Đông Sông Hàn · Sơn Trà';
+    if (Math.abs(x) <= 124) {
+      if (Math.abs(z - 135) <= 8.8) {
+        return y >= 4.2 ? 'Trên Cầu Quay Sông Hàn' : 'Gầm Chui Cầu Sông Hàn';
+      }
+      if (Math.abs(z) <= 9.8) {
+        return y >= 4.2 ? 'Trên Cầu Rồng Đà Nẵng' : 'Gầm Chui Cầu Rồng';
+      }
+      if (Math.abs(z + 155) <= 8.8) {
+        return y >= 4.2 ? 'Trên Cầu Trần Thị Lý' : 'Gầm Chui Cầu Trần Thị Lý';
+      }
+    }
+    if (x >= 126) return 'Khu Đông Sông Hàn · Sơn Trà';
     if (x <= -135) return 'Phố Trần Phú · Hải Châu';
     if (x <= -86 && z >= 72) return 'Khu Phố Thương Mại Chợ Hàn';
-    if (Math.abs(z - 135) <= 9.5 && Math.abs(x) <= 71.5) return 'Trên Cầu Quay Sông Hàn';
-    if (Math.abs(z) <= 9.5 && Math.abs(x) <= 71.5) return 'Trên Cầu Rồng Đà Nẵng';
-    if (Math.abs(z + 155) <= 9.5 && Math.abs(x) <= 71.5) return 'Trên Cầu Trần Thị Lý';
     if (x < 0) return 'Ven Bờ Tây Sông Hàn · Bạch Đằng';
     return 'Ven Bờ Đông Sông Hàn · Trần Hưng Đạo';
   }
 
   private checkLandmarks() {
     const pPos = this.player.getPosition();
-    let currentFound = this.getDistrictLabel(pPos.x, pPos.z);
+    let currentFound = this.getDistrictLabel(pPos.x, pPos.y, pPos.z);
 
     for (const lm of this.landmarks) {
       const dist = Math.hypot(pPos.x - lm.x, pPos.z - lm.z);
@@ -678,6 +707,8 @@ export class Game {
     this.stats.stamina = this.controller.stamina;
     this.stats.nearCheckinName = this.nearestCheckin ? this.nearestCheckin.name : null;
     this.stats.isCheckinCameraActive = this.thirdPersonCamera.isCheckinActive();
+    this.stats.hanBridgeSwung = this.world.isHanBridgeSwung();
+    this.stats.hanBridgeAngleDeg = this.world.getHanBridgeAngleDeg();
 
     if (this.onStatsUpdate) {
       const pos = this.player.getPosition();

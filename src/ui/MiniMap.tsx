@@ -124,31 +124,31 @@ export const MiniMap: React.FC<MiniMapProps> = ({
           opacity={0.6}
         />
 
-        {/* Cầu Quay Sông Hàn (Z = +135) */}
+        {/* Cầu Quay Sông Hàn (Z = +135, Overpass X: -124 -> +124) */}
         <line
-          x1={toX(-80)}
+          x1={toX(-124)}
           y1={toY(135)}
-          x2={toX(80)}
+          x2={toX(124)}
           y2={toY(135)}
           stroke="#38bdf8"
           strokeWidth={3}
         />
 
-        {/* Cầu Rồng (Z = 0) */}
+        {/* Cầu Rồng (Z = 0, Overpass X: -124 -> +124) */}
         <line
-          x1={toX(-80)}
+          x1={toX(-124)}
           y1={toY(0)}
-          x2={toX(80)}
+          x2={toX(124)}
           y2={toY(0)}
           stroke="#f59e0b"
           strokeWidth={3.5}
         />
 
-        {/* Cầu Trần Thị Lý (Z = -155) */}
+        {/* Cầu Trần Thị Lý (Z = -155, Overpass X: -124 -> +124) */}
         <line
-          x1={toX(-80)}
+          x1={toX(-124)}
           y1={toY(-155)}
-          x2={toX(80)}
+          x2={toX(124)}
           y2={toY(-155)}
           stroke="#c084fc"
           strokeWidth={3}

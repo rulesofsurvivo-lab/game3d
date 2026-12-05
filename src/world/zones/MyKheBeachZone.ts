@@ -49,13 +49,14 @@ export class MyKheBeachZone implements CityZone {
   }
 
   public init() {
-    // 1. GRAND COASTAL GRID: NGÔ QUYỀN, VÕ NGUYÊN GIÁP & 3 EAST-WEST BOULEVARDS TO THE SEA
-    this.streetProps.createRoadway(162, -192, 204, 14.0, [], [-112, 0, 135]); // Đường Ngô Quyền
-    this.streetProps.createRoadway(248, -198, 208, 15.0, [], [-112, 0, 135]); // Đường Võ Nguyên Giáp (Oceanfront Boulevard)
+    // 1. GRAND COASTAL GRID: NGÔ QUYỀN, VÕ NGUYÊN GIÁP & 4 EAST-WEST BOULEVARDS TO THE SEA
+    this.streetProps.createRoadway(162, -192, 204, 14.0, [], [-155, -112, 0, 135]); // Đường Ngô Quyền
+    this.streetProps.createRoadway(248, -198, 208, 15.0, [], [-155, -112, 0, 135]); // Đường Võ Nguyên Giáp (Oceanfront Boulevard)
 
-    this.streetProps.createEastWestRoadway(0, 85.0, 240.5, 16.4, [162]);    // Đại lộ Võ Văn Kiệt (Cầu Rồng -> Biển Mỹ Khê!)
-    this.streetProps.createEastWestRoadway(135, 85.0, 240.5, 15.6, [162]);  // Đường Phạm Văn Đồng (Cầu Sông Hàn -> Biển!)
-    this.streetProps.createEastWestRoadway(-112, 85.0, 240.5, 14.0, [162]); // Đường Nguyễn Văn Thoại
+    this.streetProps.createEastWestRoadway(0, 123.5, 240.5, 17.2, [162]);    // Đại lộ Võ Văn Kiệt (Cầu Rồng -> Biển Mỹ Khê!)
+    this.streetProps.createEastWestRoadway(135, 123.5, 240.5, 15.6, [162]);  // Đường Phạm Văn Đồng (Cầu Sông Hàn -> Biển!)
+    this.streetProps.createEastWestRoadway(-112, 85.0, 240.5, 14.0, [162]);  // Đường Nguyễn Văn Thoại
+    this.streetProps.createEastWestRoadway(-155, 123.5, 240.5, 15.2, [162]); // Đường Nguyễn Văn Thoại Nam / Cầu Trần Thị Lý -> Biển!
 
     // Iconic Blue Da Nang Street Name Signs along the Sea Corridor
     this.streetProps.createStreetNameSign(126, 3.16, 11, 'ĐẠI LỘ VÕ VĂN KIỆT', 0);
@@ -511,8 +512,8 @@ export class MyKheBeachZone implements CityZone {
       this.mesh.add(palm);
     };
 
-    // Palms lining Đại lộ Võ Văn Kiệt (Z = ±10.8) & Đường Phạm Văn Đồng (Z = 135 ± 9.8)
-    for (let x = 96; x <= 236; x += 24) {
+    // Palms lining Đại lộ Võ Văn Kiệt (Z = ±10.8) & Đường Phạm Văn Đồng (Z = 135 ± 9.8) East of ramp touchdown
+    for (let x = 134; x <= 236; x += 22) {
       if (Math.abs(x - 162) < 12) continue;
       spawnPalm(x, 10.8, 7.6, 0.15, 0.1);
       spawnPalm(x, -10.8, 7.4, 0.15, -0.1);

@@ -8,9 +8,17 @@
  */
 import * as THREE from 'three';
 import { CityZone, ZoneBounds } from './CityZone';
-import { BoxCollider } from '../CollisionSystem';
+import { BoxCollider, CollisionSystem } from '../CollisionSystem';
 import { GraphicsQuality } from '../../types/game';
 import { StreetProps } from '../props/StreetProps';
+import {
+  BRIDGE_SPAN_HALF_X,
+  DRAGON_BRIDGE_CROWN_Y,
+  HAN_BRIDGE_CROWN_Y,
+  TRAN_THI_LY_CROWN_Y,
+  computeBridgeDeckY,
+  computeBridgeSlopeDyDx,
+} from '../landmarks/BridgeInfrastructure';
 
 type VehicleClass = 'sedan' | 'taxi' | 'bus' | 'scooter' | 'truck' | 'bicycle';
 
@@ -65,6 +73,7 @@ export class UrbanLifeZone implements CityZone {
   public readonly bounds: ZoneBounds = { minX: -210, maxX: 280, minZ: -192, maxZ: 204 };
   public readonly mesh: THREE.Group;
 
+  private collisionSystem?: CollisionSystem;
   private vehicles: MovingVehicle[] = [];
   private activeVehicleColliders: BoxCollider[] = [];
   private pedestrians: WalkingPedestrian[] = [];
@@ -86,7 +95,8 @@ export class UrbanLifeZone implements CityZone {
   private busSideTex: THREE.CanvasTexture;
   private busFrontLedTex: THREE.CanvasTexture;
 
-  constructor() {
+  constructor(collisionSystem?: CollisionSystem) {
+    this.collisionSystem = collisionSystem;
     this.mesh = new THREE.Group();
     this.mesh.name = 'UrbanLifeZoneV2';
 
@@ -1062,17 +1072,20 @@ export class UrbanLifeZone implements CityZone {
       v.collider.minZ = wz - v.halfLength;
       v.collider.maxZ = wz + v.halfLength;
     } else {
-      // Continuous East–West bridge & boulevard corridors synced to ±71.0m parabolic bridge spans
-      const archRise =
-        v.route === 'dragon_bridge' ? 5.8 : v.route === 'han_bridge' ? 5.2 : 5.0;
+      // Grade-separated East–West bridge & boulevard corridors synced to ±124.0m overpass curves!
+      const crownY =
+        v.route === 'dragon_bridge'
+          ? DRAGON_BRIDGE_CROWN_Y
+          : v.route === 'han_bridge'
+          ? HAN_BRIDGE_CROWN_Y
+          : TRAN_THI_LY_CROWN_Y;
       const x = v.pos;
       let y = 3.0;
       let pitchAngle = 0;
 
-      if (Math.abs(x) <= 71.0) {
-        const normX = x / 71.0;
-        y = 3.0 + archRise * (1 - normX * normX);
-        const slopeDyDx = (-2 * archRise * x) / (71.0 * 71.0);
+      if (Math.abs(x) <= BRIDGE_SPAN_HALF_X) {
+        y = computeBridgeDeckY(x, crownY);
+        const slopeDyDx = computeBridgeSlopeDyDx(x, crownY);
         pitchAngle = Math.atan2(slopeDyDx * v.dir, 1);
       }
 
@@ -1096,6 +1109,7 @@ export class UrbanLifeZone implements CityZone {
   public update(dt: number, focusPos?: THREE.Vector3) {
     const nsGreen = StreetProps.isSignalGreen('ns');
     const ewGreen = StreetProps.isSignalGreen('ew');
+    const hanPassable = this.collisionSystem ? this.collisionSystem.isHanBridgePassable() : true;
 
     this.activeVehicleColliders.length = 0;
 
@@ -1107,27 +1121,28 @@ export class UrbanLifeZone implements CityZone {
       let mustStop = false;
       const isNS = this.isNorthSouthRoute(v.route);
 
-      // 1. Obey Live 3-Phase Street Traffic Lights at Intersection Stop Lines
+      // 1. Traffic Signals & Cầu Sông Hàn 90° Swing Safety Barrier Gating
       if (isNS && (v.route === 'east_road' || v.route === 'west_road') && !nsGreen) {
-        for (let s = 0; s < NS_SIGNAL_Z.length; s++) {
-          const distToCenter = (NS_SIGNAL_Z[s] - v.pos) * v.dir;
-          const stopMin = 10.2 + v.halfLength;
-          const stopMax = 16.5 + v.halfLength;
-          if (distToCenter > stopMin && distToCenter < stopMax) {
-            mustStop = true;
-            break;
-          }
+        // N-S avenues stop only at the pedestrian crosswalk (Z = 22 on East Road) when signal is red;
+        // Underpasses at Z = -155, 0, +135 are grade-separated free-flow `gầm chui`!
+        const crossZ = v.route === 'east_road' ? 22 : 76;
+        const distToCross = (crossZ - v.pos) * v.dir;
+        if (distToCross > 6.5 + v.halfLength && distToCross < 13.0 + v.halfLength) {
+          mustStop = true;
         }
-      } else if (!isNS && !ewGreen) {
-        // Stop cleanly behind flat boulevard stop lines before entering Bạch Đằng (-78) or Trần Hưng Đạo (+78)
-        if (v.dir === 1) {
-          const distWest = -78 - v.pos;
-          if (distWest > 9.5 + v.halfLength && distWest < 16.0 + v.halfLength) {
+      } else if (!isNS) {
+        // When Cầu Sông Hàn is swung open (90°), stop AI bridge vehicles safely behind the X = ±40m boom gates!
+        if (v.route === 'han_bridge' && !hanPassable) {
+          const barrierStopX = v.dir > 0 ? -41.5 : 41.5;
+          const distToBarrier = (barrierStopX - v.pos) * v.dir;
+          if (distToBarrier > v.halfLength && distToBarrier < 12.0 + v.halfLength) {
             mustStop = true;
           }
-        } else {
-          const distEast = v.pos - 78;
-          if (distEast > 9.5 + v.halfLength && distEast < 16.0 + v.halfLength) {
+        } else if (!ewGreen) {
+          // Obey inland boulevard intersections at Trần Phú (-152) and Ngô Quyền (+162)
+          const crossX = v.dir > 0 ? 162 : -152;
+          const distToInland = (crossX - v.pos) * v.dir;
+          if (distToInland > 8.5 + v.halfLength && distToInland < 15.0 + v.halfLength) {
             mustStop = true;
           }
         }
@@ -1159,12 +1174,12 @@ export class UrbanLifeZone implements CityZone {
         }
       }
 
-      // 3. Yield Smoothly When Player or Scooter Steps Into Vehicle Path
+      // 3. Yield Smoothly When Player or Scooter Steps Into Vehicle Path (same elevation layer!)
       if (!mustStop && focusPos) {
         const vx = v.group.position.x;
         const vy = v.group.position.y;
         const vz = v.group.position.z;
-        if (Math.abs(focusPos.y - vy) < 2.8) {
+        if (Math.abs(focusPos.y - vy) < 2.2) {
           const dx = focusPos.x - vx;
           const dz = focusPos.z - vz;
           const fwdX = isNS ? 0 : v.dir;
@@ -1199,8 +1214,8 @@ export class UrbanLifeZone implements CityZone {
         if (v.dir > 0 && v.pos > 238) v.pos = -202;
         if (v.dir < 0 && v.pos < -202) v.pos = 238;
       } else if (v.route === 'tran_thi_ly_bridge') {
-        if (v.dir > 0 && v.pos > 126) v.pos = -144;
-        if (v.dir < 0 && v.pos < -144) v.pos = 126;
+        if (v.dir > 0 && v.pos > 234) v.pos = -202;
+        if (v.dir < 0 && v.pos < -202) v.pos = 234;
       } else {
         if (v.dir > 0 && v.pos > 188) v.pos = -184;
         if (v.dir < 0 && v.pos < -184) v.pos = 188;

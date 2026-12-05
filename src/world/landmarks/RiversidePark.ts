@@ -181,21 +181,22 @@ export class RiversidePark {
       this.mesh.add(statue);
     });
 
-    // 7. OBSERVATION VIEWPOINT TERRACE (Vọng Cảnh Đài Cầu Rồng)
-    const terraceStep1 = new THREE.Mesh(new THREE.CylinderGeometry(6.4, 6.7, 0.28, 32), graniteWalkMat);
-    terraceStep1.position.set(-41.5, 3.24, -12);
+    // 7. OBSERVATION VIEWPOINT TERRACE (Vọng Cảnh Đài Cầu Rồng - Clear of Spiral Staircase at Z=-11.95!)
+    const terraceZ = -19.5;
+    const terraceStep1 = new THREE.Mesh(new THREE.CylinderGeometry(6.0, 6.3, 0.28, 32), graniteWalkMat);
+    terraceStep1.position.set(-41.5, 3.24, terraceZ);
     terraceStep1.receiveShadow = true;
     this.mesh.add(terraceStep1);
 
-    const terraceStep2 = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 5.9, 0.28, 32), marbleSculptureMat);
-    terraceStep2.position.set(-41.5, 3.48, -12);
+    const terraceStep2 = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 5.5, 0.28, 32), marbleSculptureMat);
+    terraceStep2.position.set(-41.5, 3.48, terraceZ);
     terraceStep2.receiveShadow = true;
     this.mesh.add(terraceStep2);
 
-    // Decorative stainless railing & top curved handrail around terrace
+    // Decorative stainless railing around terrace
     for (let a = -Math.PI * 0.45; a <= Math.PI * 0.45; a += Math.PI / 10) {
-      const rx = -41.5 + Math.cos(a) * 5.4;
-      const rz = -12 + Math.sin(a) * 5.4;
+      const rx = -41.5 + Math.cos(a) * 5.0;
+      const rz = terraceZ + Math.sin(a) * 5.0;
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.98, 8), castIronMat);
       post.position.set(rx, 4.1, rz);
       post.castShadow = true;
@@ -204,7 +205,7 @@ export class RiversidePark {
 
     // Coin-operated Tourist Panoramic Binoculars (Ống nhòm ngắm Cầu Rồng)
     const binoGroup = new THREE.Group();
-    binoGroup.position.set(-37.2, 3.62, -12);
+    binoGroup.position.set(-37.2, 3.62, terraceZ);
     const binoStand = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.14, 1.35, 10), castIronMat);
     binoStand.position.y = 0.67;
     binoStand.castShadow = true;

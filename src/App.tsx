@@ -126,6 +126,12 @@ export default function App() {
     }
   };
 
+  const handleToggleHanBridge = () => {
+    if (gameRef.current) {
+      gameRef.current.toggleHanBridgeSwing();
+    }
+  };
+
   const handleToggleMute = () => {
     if (gameRef.current) {
       const muted = gameRef.current.audioEngine.toggleMute();
@@ -245,6 +251,7 @@ export default function App() {
             onTogglePointerLock={handleTogglePointerLock}
             isPointerLocked={isPointerLocked}
             onTriggerDragonShow={handleTriggerDragonShow}
+            onToggleHanBridge={handleToggleHanBridge}
             onToggleCheckin={handleToggleCheckin}
           />
 
@@ -270,6 +277,7 @@ export default function App() {
         isRiding={stats.isRiding}
         landmarks={gameRef.current?.landmarks || []}
         onFastTravel={handleFastTravel}
+        hanBridgeAngleDeg={stats.hanBridgeAngleDeg ?? 0}
       />
 
       {/* 3D Character GLB Preset & Custom Loader Modal */}

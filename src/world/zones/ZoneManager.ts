@@ -40,14 +40,14 @@ export class ZoneManager {
 
     // Register all interconnected Đà Nẵng City-to-Sea Open World Zones (including all 3 iconic bridges)
     this.registerZone(new DragonBridgeZone());
-    this.registerZone(new HanRiverBridgeZone());
+    this.registerZone(new HanRiverBridgeZone(this.collisionSystem));
     this.registerZone(new TranThiLyBridgeZone());
     this.registerZone(new WestBankZone());
     this.registerZone(new HanMarketZone());
     this.registerZone(new RiversideParkZone());
     this.registerZone(new EastBankZone());
     this.registerZone(new MyKheBeachZone());
-    this.registerZone(new UrbanLifeZone());
+    this.registerZone(new UrbanLifeZone(this.collisionSystem));
   }
 
   public registerZone(zone: CityZone) {

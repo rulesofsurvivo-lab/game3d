@@ -34,17 +34,18 @@ export class HanMarketZone implements CityZone {
     // 1. ĐƯỜNG TRẦN PHÚ 4-LANE AVENUE (X = -152, Z: -192 to +204)
     this.streetProps.createRoadway(-152, -192, 204, 14.0, [], [-155, -112, 0, 76, 135]);
 
-    // 2. FOUR INTERCONNECTED EAST-WEST CROSS-STREETS (Terminated cleanly at Bạch Đằng outer edge X=-85.0, segmented across Trần Phú X=-152)
-    this.streetProps.createEastWestRoadway(135, -208, -85.0, 15.0, [-152]); // Đường Hùng Vương -> Cầu Sông Hàn
-    this.streetProps.createEastWestRoadway(76, -145, -85.0, 12.0);          // Đường Trần Quốc Toản (South of Chợ Hàn)
-    this.streetProps.createEastWestRoadway(0, -208, -85.0, 16.0, [-152]);   // Đường Nguyễn Văn Linh -> Cầu Rồng
-    this.streetProps.createEastWestRoadway(-112, -208, -85.0, 13.0, [-152]); // Đường Nguyễn Thái Học
+    // 2. FIVE INTERCONNECTED EAST-WEST CROSS-STREETS (Meeting all 3 bridge approach ramps at X = -124.0m!)
+    this.streetProps.createEastWestRoadway(135, -208, -123.5, 15.2, [-152]);  // Đường Hùng Vương -> Cầu Sông Hàn
+    this.streetProps.createEastWestRoadway(76, -145, -85.0, 12.0);            // Đường Trần Quốc Toản (South of Chợ Hàn)
+    this.streetProps.createEastWestRoadway(0, -208, -123.5, 17.2, [-152]);    // Đường Nguyễn Văn Linh -> Cầu Rồng
+    this.streetProps.createEastWestRoadway(-112, -208, -85.0, 13.0, [-152]);  // Đường Nguyễn Thái Học
+    this.streetProps.createEastWestRoadway(-155, -208, -123.5, 15.2, [-152]); // Đường Duy Tân -> Cầu Trần Thị Lý
 
     // Street Name Signs at Major Intersections
     this.streetProps.createStreetNameSign(-144, 3.16, 12, 'ĐƯỜNG TRẦN PHÚ', Math.PI / 2);
     this.streetProps.createStreetNameSign(-144, 3.16, 124, 'ĐƯỜNG TRẦN PHÚ', Math.PI / 2);
-    this.streetProps.createStreetNameSign(-90, 3.16, 126, 'ĐƯỜNG HÙNG VƯƠNG', 0);
-    this.streetProps.createStreetNameSign(-90, 3.16, -10, 'NGUYỄN VĂN LINH', 0);
+    this.streetProps.createStreetNameSign(-128, 3.16, 125, 'ĐƯỜNG HÙNG VƯƠNG', 0);
+    this.streetProps.createStreetNameSign(-128, 3.16, -11, 'NGUYỄN VĂN LINH', 0);
     this.streetProps.createStreetNameSign(-90, 3.16, 84, 'TRẦN QUỐC TOẢN', 0);
     this.streetProps.createStreetNameSign(-90, 3.16, -104, 'NGUYỄN THÁI HỌC', 0);
 
@@ -67,17 +68,18 @@ export class HanMarketZone implements CityZone {
     downtownSubSlab.receiveShadow = true;
     this.mesh.add(downtownSubSlab);
 
-    // Chợ Hàn Full Block Pedestrian Courtyard (X: -144.5 to -85.5, Z: 82.5 to 127)
-    const marketPlaza = new THREE.Mesh(new THREE.BoxGeometry(59, 0.16, 44.5), plazaMat);
-    marketPlaza.position.set(-115, 3.08, 104.75);
+    // Chợ Hàn Full Block Pedestrian Courtyard (X: -144.5 to -85.5, Z: 82.5 to 121.5)
+    const marketPlaza = new THREE.Mesh(new THREE.BoxGeometry(59, 0.16, 39.0), plazaMat);
+    marketPlaza.position.set(-115, 3.08, 102.0);
     marketPlaza.receiveShadow = true;
     this.mesh.add(marketPlaza);
 
     // Western Trần Phú Sidewalk Blocks (X: -198 to -159.5)
     const westTranPhuBlocks = [
-      { z1: -192, z2: -120 },
-      { z1: -104, z2: -9 },
-      { z1: 9, z2: 126 },
+      { z1: -192, z2: -164 },
+      { z1: -146, z2: -120 },
+      { z1: -104, z2: -10 },
+      { z1: 10, z2: 126 },
       { z1: 144, z2: 204 },
     ];
     for (const blk of westTranPhuBlocks) {
@@ -89,18 +91,19 @@ export class HanMarketZone implements CityZone {
       this.mesh.add(sw);
     }
 
-    // Mid-block connectors along East side of Trần Phú (X: -144.5 to -116)
+    // Mid-block connectors along East side of Trần Phú (X: -144.5 to -131.0, clear of bridge ramp merge!)
     const midBlocks = [
-      { z1: -192, z2: -120 },
-      { z1: -104, z2: -9 },
-      { z1: 9, z2: 69 },
+      { z1: -192, z2: -164 },
+      { z1: -146, z2: -120 },
+      { z1: -104, z2: -10 },
+      { z1: 10, z2: 69 },
       { z1: 144, z2: 204 },
     ];
     for (const mb of midBlocks) {
       const len = mb.z2 - mb.z1;
       const midZ = (mb.z1 + mb.z2) / 2;
-      const sw = new THREE.Mesh(new THREE.BoxGeometry(28.5, 0.16, len), plazaMat);
-      sw.position.set(-130.2, 3.08, midZ);
+      const sw = new THREE.Mesh(new THREE.BoxGeometry(14.0, 0.16, len), plazaMat);
+      sw.position.set(-137.5, 3.08, midZ);
       sw.receiveShadow = true;
       this.mesh.add(sw);
     }

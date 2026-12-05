@@ -99,7 +99,7 @@ export class CharacterController {
         this.vehicleYaw = this.player.mesh.rotation.y;
         const gx = this.player.mesh.position.x;
         const gz = this.player.mesh.position.z;
-        const gy = this.collisionSystem.getGroundHeight(gx, gz);
+        const gy = this.collisionSystem.getGroundHeight(gx, gz, this.player.mesh.position.y);
         this.player.mesh.position.y = gy;
         this.scooter.mesh.position.set(gx, gy, gz);
       }
@@ -127,7 +127,11 @@ export class CharacterController {
 
       const parkX = this.scooter.mesh.position.x;
       const parkZ = this.scooter.mesh.position.z;
-      const parkY = this.collisionSystem.getGroundHeight(parkX, parkZ);
+      const parkY = this.collisionSystem.getGroundHeight(
+        parkX,
+        parkZ,
+        this.scooter.mesh.position.y
+      );
       this.scooter.mesh.position.set(parkX, parkY, parkZ);
       this.scooter.mesh.rotation.set(0, this.vehicleYaw, 0);
       this.scooter.setParked(true);
@@ -140,7 +144,7 @@ export class CharacterController {
         this._nextPos,
         0.38
       );
-      const safeY = this.collisionSystem.getGroundHeight(safePos.x, safePos.z);
+      const safeY = this.collisionSystem.getGroundHeight(safePos.x, safePos.z, parkY);
 
       this.player.mesh.position.set(safePos.x, safeY, safePos.z);
       this.player.mesh.rotation.set(0, this.vehicleYaw, 0);
@@ -179,7 +183,7 @@ export class CharacterController {
         this._nextPos,
         0.45
       );
-      const sy = this.collisionSystem.getGroundHeight(resolvedScoot.x, resolvedScoot.z);
+      const sy = this.collisionSystem.getGroundHeight(resolvedScoot.x, resolvedScoot.z, safeY);
       this.scooter.mesh.position.set(resolvedScoot.x, sy, resolvedScoot.z);
       this.scooter.mesh.rotation.set(0, yaw, 0);
       this.scooter.setParked(true);
@@ -276,11 +280,18 @@ export class CharacterController {
 
     const px = this.player.mesh.position.x;
     const pz = this.player.mesh.position.z;
-    const groundY = this.collisionSystem.getGroundHeight(px, pz);
-    this.player.mesh.position.y = THREE.MathUtils.damp(this.player.mesh.position.y, groundY, 24, dt);
+    const curY = this.player.mesh.position.y;
+    const groundY = this.collisionSystem.getGroundHeight(px, pz, curY);
+    this.player.mesh.position.y = THREE.MathUtils.damp(curY, groundY, 24, dt);
     this.isGrounded = true;
 
-    const rawSlopePitch = this.collisionSystem.getTerrainPitch(px, pz, dirX, dirZ);
+    const rawSlopePitch = this.collisionSystem.getTerrainPitch(
+      px,
+      pz,
+      dirX,
+      dirZ,
+      this.player.mesh.position.y
+    );
     this.pitchAngle = THREE.MathUtils.damp(this.pitchAngle, -rawSlopePitch, 12, dt);
 
     this.scooter.mesh.position.copy(this.player.mesh.position);
@@ -323,14 +334,13 @@ export class CharacterController {
     const targetSpeed = hasInput ? (isSprinting ? this.runSpeed : this.walkSpeed) : 0;
     this.currentSpeed = THREE.MathUtils.damp(this.currentSpeed, targetSpeed, 12, dt);
 
-    // Subtle elevated sidewalk step (+0.16m when standing on East/West promenade sidewalks)
+    // Subtle elevated sidewalk step (+0.16m when standing on ground-level East/West promenade sidewalks)
     const px = this.player.mesh.position.x;
     const pz = this.player.mesh.position.z;
-    const baseGround = this.collisionSystem.getGroundHeight(px, pz);
+    const baseGround = this.collisionSystem.getGroundHeight(px, pz, this.player.mesh.position.y);
     const onRaisedSidewalk =
       baseGround === 3.0 &&
-      ((px >= 36.2 && px <= 70.6 && Math.abs(pz) > 10 && Math.abs(pz - 135) > 9 && Math.abs(pz + 155) > 9) ||
-        (px >= 85.2 && px <= 96.0 && Math.abs(pz) > 10 && Math.abs(pz - 135) > 9 && Math.abs(pz + 155) > 9));
+      ((px >= 36.2 && px <= 70.6) || (px >= 85.2 && px <= 96.0));
     const groundHeight = baseGround + (onRaisedSidewalk ? 0.16 : 0);
 
     if (this.isGrounded) {

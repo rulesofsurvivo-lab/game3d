@@ -1213,4 +1213,146 @@ export class TextureGenerator {
     this.pbrSetCache.set(key, set);
     return set;
   }
+
+  // ============================================================================
+  // 11. TERRACOTTA RED INTERLOCKING BRICK & CERAMIC BLUE SPIRAL CORE TILE PBR SETS
+  // ============================================================================
+  public static getTerracottaBrickPBRSet(repeatX = 1, repeatY = 1): PBRTextureSet {
+    const baseKey = 'terracotta_brick_pbr_base';
+    let base = this.pbrSetCache.get(baseKey);
+
+    if (!base) {
+      const size = 512;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d')!;
+      const imgData = ctx.createImageData(size, size);
+      const px = imgData.data;
+      const heights = new Float32Array(size * size);
+      const rough = new Float32Array(size * size);
+
+      // Interlocking herringbone / running-bond terracotta pavers (Images 1 & 7)
+      const rows = 16;
+      const cols = 8;
+      const rowH = size / rows;
+      const colW = size / cols;
+
+      for (let y = 0; y < size; y++) {
+        const row = Math.floor(y / rowH);
+        const ly = (y % rowH) / rowH;
+        const rowOffset = (row % 2) * 0.5 * colW;
+
+        for (let x = 0; x < size; x++) {
+          const sx = (x + rowOffset) % size;
+          const col = Math.floor(sx / colW);
+          const lx = (sx % colW) / colW;
+
+          const mortarX = Math.min(lx, 1 - lx);
+          const mortarY = Math.min(ly, 1 - ly);
+          const isMortar = mortarX < 0.045 || mortarY < 0.075;
+          const bevel = Math.min(1, Math.min(mortarX / 0.11, mortarY / 0.16));
+
+          const brickSeed = this.hash2(col * 13.7 + row * 7.3, row * 19.1 + col * 3.7);
+          const grain = this.hash2(x * 1.4, y * 1.4);
+
+          const idx = y * size + x;
+          const pIdx = idx * 4;
+
+          if (isMortar) {
+            heights[idx] = 0.18 + grain * 0.08;
+            rough[idx] = 0.92;
+            const m = Math.round(132 + grain * 20);
+            px[pIdx] = m;
+            px[pIdx + 1] = m - 8;
+            px[pIdx + 2] = m - 14;
+            px[pIdx + 3] = 255;
+          } else {
+            heights[idx] = 0.45 + bevel * 0.45 + (grain - 0.5) * 0.08;
+            rough[idx] = 0.66 + (brickSeed - 0.5) * 0.12 + (grain - 0.5) * 0.08;
+
+            // Warm sun-baked Đà Nẵng terracotta red-orange brick tone
+            const tone = 0.88 + (brickSeed - 0.5) * 0.18 + (grain - 0.5) * 0.07 + bevel * 0.08;
+            px[pIdx] = Math.min(255, Math.round(204 * tone));
+            px[pIdx + 1] = Math.min(255, Math.round(92 * tone));
+            px[pIdx + 2] = Math.min(255, Math.round(54 * tone));
+            px[pIdx + 3] = 255;
+          }
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+
+      const map = this.finalizeCanvasTex('terracotta_brick_albedo', canvas);
+      const normalMap = this.heightFieldToNormalMap('terracotta_brick_normal', heights, size, 3.1);
+      const roughnessMap = this.arrayToLinearDataMap('terracotta_brick_rough', rough, size);
+      const aoMap = this.heightFieldToAOMap('terracotta_brick_ao', heights, size);
+      base = { map, normalMap, roughnessMap, aoMap };
+      this.pbrSetCache.set(baseKey, base);
+    }
+
+    if (repeatX === 1 && repeatY === 1) return base;
+    return this.clonePBRSet(base, repeatX, repeatY);
+  }
+
+  public static getCeramicBlueTilePBRSet(repeatX = 1, repeatY = 1): PBRTextureSet {
+    const baseKey = 'ceramic_blue_tile_pbr_base';
+    let base = this.pbrSetCache.get(baseKey);
+
+    if (!base) {
+      const size = 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d')!;
+      const imgData = ctx.createImageData(size, size);
+      const px = imgData.data;
+      const heights = new Float32Array(size * size);
+      const rough = new Float32Array(size * size);
+
+      const grid = 12;
+      const cell = size / grid;
+
+      for (let y = 0; y < size; y++) {
+        const ty = Math.floor(y / cell);
+        const ly = (y % cell) / cell;
+        for (let x = 0; x < size; x++) {
+          const tx = Math.floor(x / cell);
+          const lx = (x % cell) / cell;
+          const edge = Math.min(Math.min(lx, 1 - lx), Math.min(ly, 1 - ly));
+          const grout = edge < 0.065;
+          const seed = this.hash2(tx * 11.3, ty * 17.9);
+          const idx = y * size + x;
+          const pIdx = idx * 4;
+
+          if (grout) {
+            heights[idx] = 0.25;
+            rough[idx] = 0.78;
+            px[pIdx] = 218;
+            px[pIdx + 1] = 228;
+            px[pIdx + 2] = 238;
+            px[pIdx + 3] = 255;
+          } else {
+            const pillow = Math.min(1, edge / 0.22);
+            heights[idx] = 0.62 + pillow * 0.34;
+            rough[idx] = 0.18 + (seed - 0.5) * 0.06;
+            const shade = 0.9 + (seed - 0.5) * 0.16 + pillow * 0.08;
+            px[pIdx] = Math.min(255, Math.round(14 * shade));
+            px[pIdx + 1] = Math.min(255, Math.round(132 * shade));
+            px[pIdx + 2] = Math.min(255, Math.round(198 * shade));
+            px[pIdx + 3] = 255;
+          }
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+
+      const map = this.finalizeCanvasTex('ceramic_blue_tile_albedo', canvas);
+      const normalMap = this.heightFieldToNormalMap('ceramic_blue_tile_normal', heights, size, 2.4);
+      const roughnessMap = this.arrayToLinearDataMap('ceramic_blue_tile_rough', rough, size);
+      base = { map, normalMap, roughnessMap };
+      this.pbrSetCache.set(baseKey, base);
+    }
+
+    if (repeatX === 1 && repeatY === 1) return base;
+    return this.clonePBRSet(base, repeatX, repeatY);
+  }
 }

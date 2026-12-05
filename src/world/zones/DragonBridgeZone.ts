@@ -1,7 +1,6 @@
 /**
- * DragonBridgeZone: The iconic Cầu Rồng (Dragon Bridge) of Da Nang
- * Spanning the Han River with parabolic roadway, undulating golden dragon spine,
- * sculpted dragon head, lotus tail, concrete river piers, and night LED strips.
+ * DragonBridgeZone V3.0: Expanded Grade-Separated Cầu Rồng Corridor (X = -126m..+126m, Z = -16m..+16m)
+ * Includes street signs at the inland approach ramp entries & riverside spiral staircase plazas.
  */
 import * as THREE from 'three';
 import { CityZone, ZoneBounds } from './CityZone';
@@ -12,7 +11,7 @@ import { StreetProps } from '../props/StreetProps';
 export class DragonBridgeZone implements CityZone {
   public readonly id = 'zone_dragon_bridge';
   public readonly name = 'Phân Vùng Cầu Rồng Đà Nẵng';
-  public readonly bounds: ZoneBounds = { minX: -72, maxX: 72, minZ: -14, maxZ: 14 };
+  public readonly bounds: ZoneBounds = { minX: -126, maxX: 126, minZ: -16, maxZ: 16 };
   public readonly mesh: THREE.Group;
 
   private bridgeModel: DragonBridge;
@@ -26,10 +25,12 @@ export class DragonBridgeZone implements CityZone {
   }
 
   public init() {
-    // Street Signs placed cleanly on sidewalk corners outside Bạch Đằng & Trần Hưng Đạo roadways
     const streetProps = new StreetProps();
-    streetProps.createStreetNameSign(-70.2, 3.16, 9.4, 'CẦU RỒNG - 666M', Math.PI);
-    streetProps.createStreetNameSign(70.2, 3.16, -9.4, 'CẦU RỒNG ĐÀ NẴNG', 0);
+    // Approach ramp entry signs & pedestrian spiral staircase directional signs
+    streetProps.createStreetNameSign(-124.5, 3.05, 9.6, 'LÊN CẦU RỒNG - 666M', Math.PI);
+    streetProps.createStreetNameSign(124.5, 3.05, -9.6, 'CẦU RỒNG - VÕ VĂN KIỆT', 0);
+    streetProps.createStreetNameSign(62.2, 3.16, 13.8, 'THANG XOẮN LÊN CẦU RỒNG', -Math.PI * 0.5);
+    streetProps.createStreetNameSign(-62.2, 3.16, -13.8, 'THANG XOẮN LÊN CẦU RỒNG', Math.PI * 0.5);
     this.mesh.add(streetProps.mesh);
   }
 

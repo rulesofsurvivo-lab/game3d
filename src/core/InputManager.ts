@@ -22,6 +22,7 @@ export class InputManager {
 
   private pendingVehicleToggle: boolean = false;
   private pendingCheckinToggle: boolean = false;
+  private pendingHanBridgeSwingToggle: boolean = false;
   public onToggleMap?: () => void;
   private zoomDelta: number = 0;
   private isPointerDown: boolean = false;
@@ -112,6 +113,11 @@ export class InputManager {
       case 'KeyC':
         if (!e.repeat) {
           this.pendingCheckinToggle = true;
+        }
+        break;
+      case 'KeyG':
+        if (!e.repeat) {
+          this.pendingHanBridgeSwingToggle = true;
         }
         break;
       case 'KeyM':
@@ -247,6 +253,14 @@ export class InputManager {
   public consumeCheckinToggle(): boolean {
     if (this.pendingCheckinToggle) {
       this.pendingCheckinToggle = false;
+      return true;
+    }
+    return false;
+  }
+
+  public consumeHanBridgeSwingToggle(): boolean {
+    if (this.pendingHanBridgeSwingToggle) {
+      this.pendingHanBridgeSwingToggle = false;
       return true;
     }
     return false;

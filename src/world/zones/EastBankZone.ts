@@ -40,15 +40,57 @@ export class EastBankZone implements CityZone {
   }
 
   public init() {
-    // 1. Trần Hưng Đạo 4-lane wet-reflective PBR roadway (X = 78, Z: -192 to +204)
-    // Segmented curbs leave Z = -155, -112, 0, 135 cross-street & bridge intersections completely smooth!
-    this.streetProps.createRoadway(78, -192, 204, 14.0, [22, -142, 122], [-155, -112, 0, 135]);
+    // 1. Trần Hưng Đạo 4-lane wet-reflective PBR roadway running continuously UNDER all 3 bridges (`gầm chui`)!
+    this.streetProps.createRoadway(78, -192, 204, 14.0, [22, -142, 122], [-166, -144, -112, -12, 12, 124, 146]);
 
-    // 1b. Flush Asphalt Bridge Intersection Aprons (X: 70.5..85.5) + East-West approach for Cầu Trần Thị Lý
-    this.streetProps.createBridgeIntersectionApron(0, 70.4, 85.4, 16.6);
-    this.streetProps.createBridgeIntersectionApron(135, 70.4, 85.4, 15.6);
-    this.streetProps.createBridgeIntersectionApron(-155, 70.4, 85.4, 15.6);
-    this.streetProps.createEastWestRoadway(-155, 85.0, 128, 13.8);
+    // 1b. Asphalt Underpass Aprons + Frontage Slip-Roads (`đường gom hai bên mố cầu dẫn`, X = 84.5..129.0)
+    // Allows vehicles on Trần Hưng Đạo to drive through the gầm chui OR turn alongside any bridge ramp to climb onto the bridge!
+    const slipAsphaltSet = TextureGenerator.clonePBRSet(TextureGenerator.getAsphaltPBRSet(), 2, 10);
+    const slipRoadMat = TextureGenerator.registerMaterial(
+      new THREE.MeshPhysicalMaterial({
+        map: slipAsphaltSet.map,
+        normalMap: slipAsphaltSet.normalMap,
+        roughnessMap: slipAsphaltSet.roughnessMap,
+        roughness: 0.7,
+        metalness: 0.06,
+        clearcoat: 0.35,
+        clearcoatRoughness: 0.24,
+      }),
+      1.05,
+      1.0,
+      true
+    );
+    const bridgeSlipConfigs = [
+      { cz: 0, halfRampW: 8.8 },
+      { cz: 135, halfRampW: 7.6 },
+      { cz: -155, halfRampW: 7.6 },
+    ];
+    for (const cfg of bridgeSlipConfigs) {
+      // Smooth asphalt apron under overpass + frontage slip-lanes on North & South flanks of the granite ramp
+      const apron = new THREE.Mesh(
+        new THREE.BoxGeometry(15.2, 0.04, (cfg.halfRampW + 5.2) * 2),
+        slipRoadMat
+      );
+      apron.position.set(78.0, 3.005, cfg.cz);
+      apron.receiveShadow = true;
+      this.mesh.add(apron);
+
+      for (const side of [-1, 1]) {
+        const slipLane = new THREE.Mesh(new THREE.BoxGeometry(45.5, 0.04, 4.9), slipRoadMat);
+        slipLane.position.set(106.8, 3.006, cfg.cz + side * (cfg.halfRampW + 2.55));
+        slipLane.receiveShadow = true;
+        this.mesh.add(slipLane);
+      }
+
+      // Merge plaza at East ramp touchdown (X = 123.5..131.5)
+      const mergePad = new THREE.Mesh(
+        new THREE.BoxGeometry(8.5, 0.04, (cfg.halfRampW + 5.0) * 2),
+        slipRoadMat
+      );
+      mergePad.position.set(127.2, 3.006, cfg.cz);
+      mergePad.receiveShadow = true;
+      this.mesh.add(mergePad);
+    }
 
     // 2. Large Cut-Slate Flagstone Granite Sidewalks (wettable = true for golden sunset sheen!)
     const graniteSet = TextureGenerator.clonePBRSet(TextureGenerator.getGranitePBRSet(), 3, 18);
@@ -69,7 +111,7 @@ export class EastBankZone implements CityZone {
       true
     );
 
-    // Continuous granite urban plaza under-slab (X: 35.4..107.0, top Y = 3.004) so zero raw green grass leaks under bridges!
+    // Continuous granite urban plaza under-slab (X: 35.4..128.0, top Y = 3.004)
     const underGraniteSet = TextureGenerator.clonePBRSet(TextureGenerator.getGranitePBRSet(), 8, 44);
     const underPaveMat = TextureGenerator.registerMaterial(
       new THREE.MeshStandardMaterial({
@@ -83,17 +125,17 @@ export class EastBankZone implements CityZone {
       0.85,
       true
     );
-    const eastUrbanSubSlab = new THREE.Mesh(new THREE.BoxGeometry(71.6, 0.06, 396), underPaveMat);
-    eastUrbanSubSlab.position.set(71.2, 2.974, 6);
+    const eastUrbanSubSlab = new THREE.Mesh(new THREE.BoxGeometry(92.6, 0.06, 396), underPaveMat);
+    eastUrbanSubSlab.position.set(81.7, 2.974, 6);
     eastUrbanSubSlab.receiveShadow = true;
     this.mesh.add(eastUrbanSubSlab);
 
     const eastSidewalkBlocks = [
-      { z1: -192, z2: -164 },
-      { z1: -146, z2: -120 },
-      { z1: -104, z2: -10 },
-      { z1: 10, z2: 126 },
-      { z1: 144, z2: 204 },
+      { z1: -192, z2: -168.5 },
+      { z1: -141.5, z2: -120 },
+      { z1: -104, z2: -14.2 },
+      { z1: 14.2, z2: 121.5 },
+      { z1: 148.5, z2: 204 },
     ];
     for (const blk of eastSidewalkBlocks) {
       const len = blk.z2 - blk.z1;
@@ -104,20 +146,11 @@ export class EastBankZone implements CityZone {
       this.mesh.add(sw);
     }
 
-    const waterfrontBlocks = [
-      { z1: -192, z2: -163.5 },
-      { z1: -146.5, z2: -8.8 },
-      { z1: 8.8, z2: 126.5 },
-      { z1: 143.5, z2: 204 },
-    ];
-    for (const wb of waterfrontBlocks) {
-      const len = wb.z2 - wb.z1;
-      const midZ = (wb.z1 + wb.z2) / 2;
-      const ep = new THREE.Mesh(new THREE.BoxGeometry(35.2, 0.16, len), walkMat);
-      ep.position.set(53.2, 3.08, midZ);
-      ep.receiveShadow = true;
-      this.mesh.add(ep);
-    }
+    // Continuous East Waterfront Granite Promenade passing smoothly UNDERNEATH all 3 elevated bridges (Image 6 & 7!)
+    const waterfrontPromenade = new THREE.Mesh(new THREE.BoxGeometry(35.2, 0.16, 396), walkMat);
+    waterfrontPromenade.position.set(53.2, 3.08, 6);
+    waterfrontPromenade.receiveShadow = true;
+    this.mesh.add(waterfrontPromenade);
 
     // 3. Hero Trần Hưng Đạo Sidewalk Promenade, Crimson Café Terrace, Shade Trees & Bollards
     this.buildHeroRiversidePromenade();
