@@ -1,0 +1,6 @@
+{
+  "name": "REAL WORLD - Đà Nẵng 3D",
+  "description": "Game thế giới mở 3D chân thực khám phá thành phố Đà Nẵng với Cầu Rồng, Sông Hàn và các địa danh biểu tượng.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
